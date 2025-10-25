@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, Query, status
 from typing import List, Literal, Optional
-from ..model.schemas import Child, ChildUpdate, ChildResponse, MessageResponse, ErrorResponse
+from ..model.schemas import Child, ChildUpdate, ChildResponse, MessageResponse, ErrorResponse, CityGenderReportResponse
 from ..service.avl_service import children_avl
 
 router = APIRouter(
@@ -365,4 +365,102 @@ def get_tree_stats():
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error getting tree statistics: {str(e)}"
+        )
+
+# ---------------------------------------------------------
+# Get AVL tree statistics
+# ---------------------------------------------------------
+@router.get("/stats", response_model=dict)
+async def get_tree_stats():
+    """
+    Gets statistics about the AVL tree.
+    
+    - **tree_height**: Height of the tree
+    - **total_nodes**: Total number of nodes
+    - **is_balanced**: Indicates if the tree is balanced (always True for AVL)
+    - **tree_type**: Type of tree used
+    """
+    from ..service.avl_service import children_avl
+    
+    def get_height(node):
+        if node is None:
+            return 0
+        return 1 + max(get_height(node.left), get_height(node.right))
+    
+    def count_nodes(node):
+        if node is None:
+            return 0
+        return 1 + count_nodes(node.left) + count_nodes(node.right)
+    
+    height = get_height(children_avl.root)
+    total_nodes = count_nodes(children_avl.root)
+    
+    return {
+        "tree_height": height,
+        "total_nodes": total_nodes,
+        "is_balanced": True,  # AVL trees are always balanced
+        "tree_type": "AVL Tree"
+    }
+
+
+@router.get(
+    "/report/city-gender",
+    response_model=CityGenderReportResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get children count by city and gender (AVL)",
+    description="Generates a report of children count grouped by city and gender from the AVL tree.",
+    responses={
+        200: {
+            "description": "Report generated successfully",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "report": [
+                            {
+                                "city": "Bogotá",
+                                "male_count": 5,
+                                "female_count": 3,
+                                "total": 8
+                            },
+                            {
+                                "city": "Medellín",
+                                "male_count": 2,
+                                "female_count": 4,
+                                "total": 6
+                            }
+                        ],
+                        "total_children": 14,
+                        "total_cities": 2
+                    }
+                }
+            }
+        },
+        500: {
+            "description": "Error generating report",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Error generating report: [error details]"}
+                }
+            }
+        }
+    }
+)
+async def get_city_gender_report():
+    """
+    Generates a report of children count by city and gender from the AVL tree.
+    
+    Returns:
+        CityGenderReportResponse: Report with children count by city and gender
+        
+    Raises:
+        HTTPException: If there's an error generating the report
+    """
+    try:
+        from ..service.avl_service import children_avl
+        report_data = children_avl.get_city_gender_report()
+        return CityGenderReportResponse(**report_data)
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error generating report: {str(e)}"
         )

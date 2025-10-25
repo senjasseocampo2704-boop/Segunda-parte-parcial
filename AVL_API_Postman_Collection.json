@@ -119,6 +119,48 @@
         },
         "description": "Get statistics about the AVL tree (height, node count, balance factors, etc.)"
       }
+    },
+    {
+      "name": "Get Children by City and Gender (AVL)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8001/children/avl/kidsbycityandgender",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8001",
+          "path": ["children", "avl", "kidsbycityandgender"]
+        },
+        "description": "Get statistics about children distribution by city and gender. Returns counts of male, female, and other genders per city.",
+        "response": [
+          {
+            "name": "Success",
+            "originalRequest": {
+              "method": "GET",
+              "header": [],
+              "url": {
+                "raw": "http://localhost:8001/children/avl/kidsbycityandgender",
+                "protocol": "http",
+                "host": ["localhost"],
+                "port": "8001",
+                "path": ["children", "avl", "kidsbycityandgender"]
+              }
+            },
+            "status": "OK",
+            "code": 200,
+            "_postman_previewlanguage": "json",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "cookie": [],
+            "body": "{\n    \"stats\": [\n        {\n            \"city\": \"New York\",\n            \"male_count\": 5,\n            \"female_count\": 3,\n            \"other_count\": 1,\n            \"total\": 9\n        },\n        {\n            \"city\": \"Los Angeles\",\n            \"male_count\": 2,\n            \"female_count\": 4,\n            \"other_count\": 0,\n            \"total\": 6\n        }\n    ],\n    \"timestamp\": \"2025-10-24T23:59:59.999999\",\n    \"total_children\": 15\n}"
+          }
+        ]
+      }
     }
   ]
 }

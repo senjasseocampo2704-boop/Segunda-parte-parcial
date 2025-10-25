@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Query, status
 from typing import List, Literal, Optional
-from ..model.schemas import Child, ChildUpdate, ChildResponse, MessageResponse, ErrorResponse
-from ..service.bst_service import children_bst
+from ..model.schemas import Child, ChildUpdate, ChildResponse, MessageResponse, ErrorResponse, CityGenderReportResponse
+from ..service.abb_service import children_bst
 
 router = APIRouter(
     prefix="/children/bst",
@@ -277,22 +277,23 @@ def update_child(id: int, child_update: ChildUpdate):
 @router.delete(
     "/{id}",
     response_model=MessageResponse,
-    summary="Delete a child (BST)",
-    description="Deletes a child from the system by their ID.",
+    status_code=status.HTTP_200_OK,
+    summary="Eliminar un niño por ID (BST)",
+    description="Elimina un niño del Árbol Binario de Búsqueda por su ID.",
     responses={
         200: {
-            "description": "Child deleted successfully",
+            "description": "Niño eliminado exitosamente",
             "content": {
                 "application/json": {
-                    "example": {"message": "Child with ID 1001 deleted successfully"}
+                    "example": {"message": "Niño con ID 1001 eliminado exitosamente"}
                 }
             }
         },
         404: {
-            "description": "Child not found",
+            "description": "Niño no encontrado",
             "content": {
                 "application/json": {
-                    "example": {"detail": "Child with ID 1001 not found"}
+                    "example": {"detail": "No se encontró un niño con el ID 1001"}
                 }
             }
         }
@@ -300,29 +301,88 @@ def update_child(id: int, child_update: ChildUpdate):
 )
 def delete_child(id: int):
     """
-    Deletes a child from the BST.
+    Elimina un niño del ABB.
     
     Args:
-        id: The ID of the child to delete
+        id: ID del niño a eliminar
         
     Returns:
-        dict: A message confirming the deletion
+        dict: Mensaje de confirmación de eliminación
         
     Raises:
-        HTTPException: If child not found or server error occurs
+        HTTPException: Si no se encuentra el niño o ocurre un error en el servidor
     """
     try:
-        deleted = children_bst.delete(id)
-        if not deleted:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Child with ID {id} not found"
-            )
-        return {"message": f"Child with ID {id} deleted successfully"}
-    except HTTPException:
-        raise
+        if children_bst.delete(id):
+            return MessageResponse(message=f"Niño con ID {id} eliminado exitosamente")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No se encontró un niño con el ID {id}"
+        )
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error deleting child: {str(e)}"
+            detail=f"Error al eliminar el niño: {str(e)}"
+        )
+
+
+@router.get(
+    "/report/city-gender",
+    response_model=CityGenderReportResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get children count by city and gender (BST)",
+    description="Generates a report of children count grouped by city and gender.",
+    responses={
+        200: {
+            "description": "Report generated successfully",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "report": [
+                            {
+                                "city": "Manizales",
+                                "male_count": 5,
+                                "female_count": 3,
+                                "total": 8
+                            },
+                            {
+                                "city": "Pereira",
+                                "male_count": 2,
+                                "female_count": 4,
+                                "total": 6
+                            }
+                        ],
+                        "total_children": 14,
+                        "total_cities": 2
+                    }
+                }
+            }
+        },
+        500: {
+            "description": "Error generating report",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Error generating report: [error details]"}
+                }
+            }
+        }
+    }
+)
+def get_city_gender_report():
+    """
+    Generates a report of children count by city and gender.
+    
+    Returns:
+        CityGenderReportResponse: Report with children count by city and gender
+        
+    Raises:
+        HTTPException: If there's an error generating the report
+    """
+    try:
+        report_data = children_bst.get_city_gender_report()
+        return CityGenderReportResponse(**report_data)
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error generating report: {str(e)}"
         )

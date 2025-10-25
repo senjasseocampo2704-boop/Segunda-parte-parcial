@@ -129,6 +129,77 @@ class ChildrenBST:
         self.root, deleted = self._delete_recursive(self.root, child_id)
         return deleted
     
+    def get_city_gender_report(self) -> dict:
+        """
+        Generate a report of children by city and gender
+        
+        Returns:
+            dict: A dictionary containing the report data with the following structure:
+                {
+                    'report': [
+                        {
+                            'city': str,
+                            'male_count': int,
+                            'female_count': int,
+                            'total': int
+                        },
+                        ...
+                    ],
+                    'total_children': int,
+                    'total_cities': int
+                }
+            dict: A dictionary with the report data
+        """
+        city_data = {}
+        
+        def process_node(node):
+            if node is None:
+                return
+                
+            city = node.child.city
+            gender = node.child.gender
+            
+            if city not in city_data:
+                city_data[city] = {
+                    'male_count': 0,
+                    'female_count': 0,
+                    'total': 0
+                }
+            
+            if gender == 'male':
+                city_data[city]['male_count'] += 1
+            else:
+                city_data[city]['female_count'] += 1
+                
+            city_data[city]['total'] += 1
+            
+            # Process left and right subtrees
+            process_node(node.left)
+            process_node(node.right)
+        
+        # Start processing from the root
+        process_node(self.root)
+        
+        # Convert to list of items
+        report = [
+            {
+                'city': city,
+                'male_count': data['male_count'],
+                'female_count': data['female_count'],
+                'total': data['total']
+            }
+            for city, data in city_data.items()
+        ]
+        
+        # Sort by city name
+        report.sort(key=lambda x: x['city'])
+        
+        return {
+            'report': report,
+            'total_children': sum(item['total'] for item in report),
+            'total_cities': len(report)
+        }
+    
     def _delete_recursive(self, node: Optional[BSTNode], child_id: int) -> tuple[Optional[BSTNode], bool]:
         """Eliminación recursiva
         
